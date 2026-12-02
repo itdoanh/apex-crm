@@ -475,8 +475,22 @@ Production chạy bằng **Task Scheduler**, không phải NSSM (như `deploy_re
 | `Apex_DB_Backup` | `powershell -File C:\apex\deploy\windows\backup_database.ps1` | `C:\apex\deploy\windows` |
 | `Apex_Disk_Cleanup` | `powershell -File C:\apex\deploy\windows\cleanup_disk_space.ps1` | `C:\apex\deploy\windows` |
 | `Apex_Backend_Server_Test` | `cmd /c "C:\apex-test\backend\apex-server.exe >> C:\apex-test\backend\logs\server.log 2>&1"` | `C:\apex-test\backend` |
+| **`Apex_Service_Watchdog`** | `powershell -File C:\apex\deploy\windows\watchdog_services.ps1` | `C:\apex\deploy\windows` |
 
 Cấu hình chung: RunAs `SYSTEM`, trigger `MSFT_TaskBootTrigger`, RestartCount 5 / 1 phút, ExecTimeLimit P365D, MultipleInstances `IgnoreNew`.
+
+> ⚠️ **ĐÃ SỬA 2026-12-02 (sự cố web sập):** `Apex_Backend_Server` và `Apex_Caddy_Server`
+> nay dùng `RestartCount = 999` + `RestartInterval = PT1M` + `ExecutionTimeLimit = PT0S`
+> (unlimited). Lý do: Task Scheduler chỉ thử restart **N lần** rồi **BỎ CUỘC VĨNH VIỄN**
+> (task → `Ready`, web sập không tự phục hồi) — và `P365D` khiến Task Scheduler **tự dừng
+> task sau 1 năm**. Chi tiết: `docs/RUNBOOK.md` mục 0.1.
+
+> ✅ **Lớp phòng ngừa chính — `Apex_Service_Watchdog`** (đăng ký từ 2026-12-02):
+> chạy **mỗi 1 phút**, kiểm tra port + HTTP end-to-end của Caddy / backend prod /
+> backend test, tự khởi động lại dịch vụ chết (có circuit breaker 5 lần / 15 phút).
+> Log: `C:\apex\backend\logs\watchdog.log`.
+> ⚠️ Reverse proxy **chỉ restart khi PORT chết** — port còn lên mà HTTP fail ⇒ lỗi
+> upstream, không phải proxy (kill proxy gây giật web).
 
 > ⚠️ **Working Directory là bắt buộc.** `main.go` phục vụ file tĩnh qua đường dẫn tương đối `../frontend/landing`. Đổi WD → static files biến mất → landing trả 404.
 
@@ -634,6 +648,7 @@ Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='C:'" |
 | 6 | `deploy_remote_setup.ps1` dùng NSSM | Lệch với thực tế | Cập nhật script dùng Task Scheduler | ✅ **Đã xử lý** |
 | 7 | Chưa có task dọn disk | Ổ đĩa đầy dần theo thời gian | Task `Apex_Disk_Cleanup` (Chủ Nhật 03:00) | ✅ **Đã xử lý** — xem mục 9.3 |
 | 8 | Chưa có backup DB tự động | Mất dữ liệu khi hỏng ổ đĩa/PostgreSQL | Task `Apex_DB_Backup` (hằng ngày 02:00) | ✅ **Đã xử lý** — xem mục 9.3 |
+| 9 | **Task Scheduler bỏ cuộc khi Caddy chết** (`RestartCount=5`) | Toàn bộ web sập, **không tự phục hồi** | Task `Apex_Service_Watchdog` (mỗi 1 phút) + `RestartCount=999` + ExecTimeLimit unlimited | ✅ **Đã xử lý 2026-12-02** — xem `docs/RUNBOOK.md` mục 0.1 |
 
 > ✅ **Đã xử lý trong repo:**
 > - `deploy/windows/setup_services.ps1` → mặc định `-Method task` (khớp production), action đã bọc `cmd /c ... >> logs\server.log 2>&1` để có log.
@@ -642,6 +657,7 @@ Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='C:'" |
 > - `deploy/windows/setup_logging.ps1` → cấu hình lại action Task Scheduler để ghi log.
 > - `deploy/windows/setup_scheduled_tasks.ps1` → đăng ký task backup DB + dọn disk.
 > - `deploy/windows/backup_database.ps1` → `pg_dump` + xoay vòng giữ 7 bản.
+> - `deploy/windows/watchdog_services.ps1` → tự phục hồi Caddy/backend khi chết (mỗi 1 phút).
 
 ---
 
@@ -812,6 +828,7 @@ C:\pgsql\bin\pg_restore.exe -U postgres -h localhost -d apex_leads --clean --if-
 | `deploy/windows/setup_firewall.ps1` | Windows | ✅ OK — port 8080 đã chặn |
 | `deploy/windows/cleanup_disk_space.ps1` | Windows | ✅ OK — có thêm xoay vòng `server.log` |
 | `deploy/windows/health_check.ps1` | Windows | ✅ **Chẩn đoán tổng hợp** |
+| `deploy/windows/watchdog_services.ps1` | Windows | ✅ **Watchdog tự phục hồi dịch vụ chết** (mỗi 1 phút) — mục 0.1 RUNBOOK |
 | `deploy/windows/setup_test_env.ps1` | Windows | ✅ **Dựng môi trường TEST** (DB + clone + `.env` + Task + build) — mục 1.0.5 |
 | `deploy/windows/deploy_test.ps1` | Windows | ✅ **Deploy branch `test`** → môi trường test — mục 1.0.6 |
 | `deploy/windows/deploy_prod.ps1` | Windows | ✅ **Deploy branch `main`** → production (có kiểm tra merge) — mục 1.0.6 |

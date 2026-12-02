@@ -143,12 +143,18 @@ if ($Method -eq "task") {
     $ActionApex = New-ScheduledTaskAction -Execute "cmd.exe" -Argument "/c `"`"$ApexExe`" >> `"$ApexLogFile`" 2>&1`"" -WorkingDirectory $ApexBackendDir
     $TriggerApex = New-ScheduledTaskTrigger -AtStartup
     $PrincipalApex = New-ScheduledTaskPrincipal -UserId "NT AUTHORITY\SYSTEM" -LogonType ServiceAccount -RunLevel Highest
-    $SettingsApex = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -RestartCount 5 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit (New-TimeSpan -Days 365) -MultipleInstances IgnoreNew
+    # ⚠️ ExecutionTimeLimit = 365 ngày ⇒ Task Scheduler TỰ DỪNG task sau 1 năm
+    #    (không restart) ⇒ backend chết im lặng. Dùng unlimited.
+    $SettingsApex = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew
     Register-ScheduledTask -TaskName "Apex_Backend_Server" -Action $ActionApex -Trigger $TriggerApex -Principal $PrincipalApex -Settings $SettingsApex | Out-Null
     Start-ScheduledTask -TaskName "Apex_Backend_Server"
     Write-Host "[OK] Đã tạo Task Scheduler: Apex_Backend_Server (WD=$ApexBackendDir, log=$ApexLogFile)" -ForegroundColor Green
 
     # 2. Scheduled Task cho Caddy Server
+    # ⚠️ RestartCount phải CAO (không phải 5): Task Scheduler chỉ thử lại N lần
+    #    trong RestartInterval, nếu hết số lần thì BỎ CUỘC vĩnh viễn và task
+    #    chuyển sang `Ready` ⇒ web sập không tự phục hồi (sự cố 2026-12-02).
+    #    Watchdog (task `Apex_Service_Watchdog`) là lớp bảo vệ chính.
     $CaddyLogsDir = Join-Path $CaddyDir "logs"
     if (-not (Test-Path $CaddyLogsDir)) { New-Item -ItemType Directory -Force -Path $CaddyLogsDir | Out-Null }
 
@@ -156,10 +162,44 @@ if ($Method -eq "task") {
     $ActionCaddy = New-ScheduledTaskAction -Execute $CaddyExe -Argument "run --config `"$Caddyfile`"" -WorkingDirectory $CaddyDir
     $TriggerCaddy = New-ScheduledTaskTrigger -AtStartup
     $PrincipalCaddy = New-ScheduledTaskPrincipal -UserId "NT AUTHORITY\SYSTEM" -LogonType ServiceAccount -RunLevel Highest
-    $SettingsCaddy = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -RestartCount 5 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit (New-TimeSpan -Days 365) -MultipleInstances IgnoreNew
+    $SettingsCaddy = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit ([TimeSpan]::Zero) -MultipleInstances IgnoreNew
     Register-ScheduledTask -TaskName "Apex_Caddy_Server" -Action $ActionCaddy -Trigger $TriggerCaddy -Principal $PrincipalCaddy -Settings $SettingsCaddy | Out-Null
     Start-ScheduledTask -TaskName "Apex_Caddy_Server"
-    Write-Host "[OK] Đã tạo Task Scheduler: Apex_Caddy_Server (WD=$CaddyDir)" -ForegroundColor Green
+    Write-Host "[OK] Đã tạo Task Scheduler: Apex_Caddy_Server (WD=$CaddyDir, RestartCount=999, ExecutionTimeLimit=unlimited)" -ForegroundColor Green
+
+    # 3. Scheduled Task WATCHDOG - cứu web khi Caddy/backend chết
+    # Chạy mỗi 1 phút: kiểm tra port + HTTP health, tự khởi động lại dịch vụ chết.
+    # Đây là lớp bảo vệ BẮT BUỘC vì Task Scheduler tự bỏ cuộc sau N lần restart.
+    $WatchdogScript = Join-Path $PSScriptRoot "watchdog_services.ps1"
+    if (-not (Test-Path $WatchdogScript)) {
+        $WatchdogScript = "C:\apex\deploy\windows\watchdog_services.ps1"
+    }
+    if (Test-Path $WatchdogScript) {
+        Unregister-ScheduledTask -TaskName "Apex_Service_Watchdog" -Confirm:$false -ErrorAction SilentlyContinue
+        $ActionWatchdog = New-ScheduledTaskAction -Execute "powershell.exe" `
+            -Argument "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File `"$WatchdogScript`"" `
+            -WorkingDirectory $PSScriptRoot
+        # Lặp lại mỗi 1 phút, chạy ngay khi khởi động máy
+        $TriggerWatchdog = New-ScheduledTaskTrigger -AtStartup
+        $TriggerWatchdogRepetition = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) `
+            -RepetitionInterval (New-TimeSpan -Minutes 1)
+        $SettingsWatchdog = New-ScheduledTaskSettingsSet `
+            -AllowStartIfOnBatteries `
+            -DontStopIfGoingOnBatteries `
+            -RestartCount 3 `
+            -RestartInterval (New-TimeSpan -Minutes 1) `
+            -ExecutionTimeLimit (New-TimeSpan -Minutes 5) `
+            -MultipleInstances IgnoreNew
+        Register-ScheduledTask -TaskName "Apex_Service_Watchdog" `
+            -Action $ActionWatchdog `
+            -Trigger @($TriggerWatchdog, $TriggerWatchdogRepetition) `
+            -Principal $PrincipalCaddy `
+            -Settings $SettingsWatchdog | Out-Null
+        Start-ScheduledTask -TaskName "Apex_Service_Watchdog"
+        Write-Host "[OK] Đã tạo Task Scheduler: Apex_Service_Watchdog (mỗi 1 phút, script=$WatchdogScript)" -ForegroundColor Green
+    } else {
+        Write-Warning "Không tìm thấy $WatchdogScript - CHƯA đăng ký được watchdog. Cài file này vào $PSScriptRoot rồi chạy lại."
+    }
 }
 
 Write-Host "=================================================================" -ForegroundColor Cyan

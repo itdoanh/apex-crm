@@ -23,6 +23,108 @@ ssh Administrator@103.124.95.232 -p 22899
 | Máy chủ chậm / đầy đĩa | [8. Tài nguyên](#8-tài-nguyên--hiệu-năng) |
 | Không đăng nhập được CRM | [9. Auth](#9-không-đăng-nhập-được-crm) |
 | Tưởng mất dữ liệu lead | [10. Khôi phục dữ liệu](#10-khôi-phục-dữ-liệu) |
+| **Website TIMEOUT (`ERR_CONNECTION_TIMED_OUT`) — Caddy chết** | [**0.1. Website không kết nối được (Caddy chết)**](#01-website-không-kết-nối-được-caddy-chết) |
+
+---
+
+## 0.1. Website không kết nối được (Caddy chết)
+
+> ⚠️ Sự cố thực tế **2026-12-02 05:01** — toàn bộ website production
+> (`crm.hanghoaphaisinh.net`, landing pages, test env) trả
+> `ERR_CONNECTION_TIMED_OUT` / "took too long to respond".
+
+**Triệu chứng:**
+```
+Hmmm… can't reach this page
+crm.hanghoaphaisinh.net took too long to respond
+ERR_CONNECTION_TIMED_OUT
+```
+
+**Phân biệt với 502:** `ERR_CONNECTION_TIMED_OUT` ⇒ **KHÔNG có gì lắng nghe trên
+port 80/443** ⇒ Caddy đã chết (hoặc firewall chặn). 502 ⇒ Caddy còn sống nhưng
+upstream backend chết.
+
+### Chẩn đoán (chạy trên server)
+
+```powershell
+# 1. Caddy còn sống không?
+Get-Process -Name caddy -ErrorAction SilentlyContinue | Select-Object Id, StartTime
+
+# 2. Port 80/443 có lắng nghe không?
+Get-NetTCPConnection -State Listen | Where-Object { $_.LocalPort -in 80, 443 }
+
+# 3. Task Scheduler nói gì?
+schtasks /Query /TN "Apex_Caddy_Server" /FO LIST /V
+#    State = "Ready"  ⇒ task KHÔNG chạy (đã bị Task Scheduler bỏ rơi)
+#    LastResult = 267014 (0x41306) ⇒ task bị terminate
+#    LastResult = 267009 (0x41301) ⇒ task đang chạy bình thường
+
+# 4. Log Caddy dừng ghi lúc nào? (thời điểm Caddy chết)
+Get-Content C:\caddy\logs\caddy.log -Tail 20
+
+# 5. Watchdog có tự phục hồi chưa?
+Get-Content C:\apex\backend\logs\watchdog.log -Tail 40
+```
+
+### Nguyên nhân gốc — Task Scheduler BỎ CUỘC sau N lần restart
+
+Task `Apex_Caddy_Server` trước đây có:
+- `RestartCount = 5`, `RestartInterval = PT1M` ⇒ Task Scheduler chỉ thử khởi động
+  lại **5 lần trong 5 phút**.
+- Nếu Caddy tiếp tục lỗi (điển hình: port 80/443 chưa được giải phóng ⇒
+  `address already in use`) ⇒ **hết 5 lần ⇒ Task Scheduler BỎ CUỘC VĨNH VIỄN**,
+  task chuyển sang `Ready`, **không ai khởi động lại** ⇒ web sập cho tới khi có
+  người restart thủ công.
+- `ExecutionTimeLimit = P365D` ⇒ sau 1 năm Task Scheduler **tự dừng** task, cũng
+  không tự phục hồi.
+- Task Scheduler **không ghi lại stdout/stderr** ⇒ mất toàn bộ dấu vết lỗi lúc
+  khởi động ⇒ rất khó truy nguyên.
+
+### Xử lý ngay (khởi động lại Caddy)
+
+```cmd
+REM Kiểm tra port 80/443 đã free chưa
+powershell -c "Get-NetTCPConnection -State Listen | Where-Object {$_.LocalPort -in 80,443}"
+
+REM Validate config trước khi start
+C:\caddy\caddy.exe validate --config C:\caddy\Caddyfile
+
+REM Restart qua Task Scheduler
+schtasks /End /TN "Apex_Caddy_Server"
+timeout /t 5 /nobreak
+schtasks /Run /TN "Apex_Caddy_Server"
+
+REM Xác minh
+curl -s -o NUL -w "%%{http_code}" --max-time 15 https://crm.hanghoaphaisinh.net/health
+```
+
+> Nếu `caddy validate` báo lỗi ⇒ **KHÔNG start** ⇒ xem mục
+> [3. Lỗi SSL / TLS](#3-lỗi-ssl--tls).
+
+### Phòng ngừa ✅ (đã áp dụng 2026-12-02)
+
+1. **Watchdog tự phục hồi** — task `Apex_Service_Watchdog` chạy **mỗi 1 phút**,
+   gọi `C:\apex\deploy\windows\watchdog_services.ps1`:
+   - kiểm tra **port + HTTP end-to-end** của Caddy, backend prod (8080),
+     backend test (8081);
+   - nếu dịch vụ chết ⇒ dọn tiến trình sót, giải phóng port, `schtasks /Run`;
+   - có **circuit breaker** (5 lần restart / 15 phút) để không spam restart;
+   - log tại `C:\apex\backend\logs\watchdog.log`.
+   - ⚠️ **Reverse proxy chỉ restart khi PORT chết** — nếu port còn lên mà HTTP
+     fail ⇒ nguyên nhân là upstream backend, không phải proxy (kill proxy là vô
+     ích và gây giật web).
+
+2. **Task Caddy / Backend cấu hình bền vững** (`deploy/windows/setup_services.ps1`):
+   - `RestartCount = 999` (thay vì 5) + `RestartInterval = PT1M`;
+   - `ExecutionTimeLimit = PT0S` (unlimited — tránh bị Task Scheduler tự dừng sau 1 năm).
+
+3. **Kiểm chứng:** kill Caddy → `curl` trả `000` (timeout) → watchdog chạy →
+   `curl` trả `200` trong ~30 giây.
+
+```powershell
+# Chạy watchdog tay (không chờ Task Scheduler)
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\apex\deploy\windows\watchdog_services.ps1
+```
 
 ---
 
@@ -400,6 +502,9 @@ C:\pgsql\bin\psql.exe -U postgres -h localhost -d apex_leads -t -c "SELECT count
 |---|---|
 | Restart backend | `schtasks /End /TN "Apex_Backend_Server" & schtasks /Run /TN "Apex_Backend_Server"` |
 | Restart Caddy | `schtasks /End /TN "Apex_Caddy_Server" & schtasks /Run /TN "Apex_Caddy_Server"` |
+| Chạy watchdog tay | `powershell -NoProfile -ExecutionPolicy Bypass -File C:\apex\deploy\windows\watchdog_services.ps1` |
+| Log watchdog | `powershell -c "Get-Content C:\apex\backend\logs\watchdog.log -Tail 40"` |
+| Trạng thái task Caddy | `schtasks /Query /TN "Apex_Caddy_Server" /FO LIST /V` |
 | Health local | `curl http://127.0.0.1:8080/health` |
 | Health public | `curl https://crm.hanghoaphaisinh.net/health` |
 | Pull code | `cd C:\apex & git pull` |
