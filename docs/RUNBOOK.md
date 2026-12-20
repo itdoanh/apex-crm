@@ -24,6 +24,7 @@ ssh Administrator@103.124.95.232 -p 22899
 | Không đăng nhập được CRM | [9. Auth](#9-không-đăng-nhập-được-crm) |
 | Tưởng mất dữ liệu lead | [10. Khôi phục dữ liệu](#10-khôi-phục-dữ-liệu) |
 | **Website TIMEOUT (`ERR_CONNECTION_TIMED_OUT`) — Caddy chết** | [**0.1. Website không kết nối được (Caddy chết)**](#01-website-không-kết-nối-được-caddy-chết) |
+| **Vào CRM không bấm được, 0 lead, "Đang tải dữ liệu CRM..." (sau đổi domain)** | [**0.2. Endpoint API cũ trong localStorage**](#02-đổi-domain-xong-crm-0-lead-đang-tải-dữ-liệu-crm) |
 
 ---
 
@@ -124,6 +125,31 @@ curl -s -o NUL -w "%%{http_code}" --max-time 15 https://crm.hanghoaphaisinh.net/
 ```powershell
 # Chạy watchdog tay (không chờ Task Scheduler)
 powershell -NoProfile -ExecutionPolicy Bypass -File C:\apex\deploy\windows\watchdog_services.ps1
+```
+
+---
+
+## 0.2. Đổi domain xong CRM 0 lead, "Đang tải dữ liệu CRM..."
+
+> ⚠️ Sự cố thực tế **2026-12-21** sau khi chuyển từ `crm.hanghoaphaisinh.net`
+> sang `ads.hhps.com.vn`: giao diện load được nhưng **0 lead**, không bấm được
+> tab nào, bảng hiện "Đang tải dữ liệu CRM..." vô hạn.
+
+**Nguyên nhân:** trình duyệt đã lưu `localStorage.apex_api_endpoint = https://crm.hanghoaphaisinh.net`
+từ domain cũ. `config.js` ưu tiên endpoint này ⇒ mọi `/api/...` gọi sang domain cũ
+(đã mất DNS) ⇒ fail ⇒ UI treo ở trạng thái loading. (Token/session cookie vẫn còn
+nên header hiện "admin / SUPER ADMIN" → dễ nhầm là lỗi auth.)
+
+**Cách sửa (đã áp dụng 2026-12-21):** `frontend/admin/config.js` tự phát hiện
+endpoint lưu khác origin hiện tại ⇒ xóa localStorage ⇒ dùng relative URL.
+Mirror: `backend/static/config.js`. Deploy: copy cả 2 file lên server
+(`C:\apex\frontend\admin\config.js` + `C:\apex\backend\static\config.js`),
+sau đó `C:\caddy\caddy.exe reload --config C:\caddy\Caddyfile` (Caddy cache file tĩnh).
+
+**Kiểm tra nhanh:**
+```
+F12 → Console → localStorage.getItem('apex_api_endpoint') ⇒ phải là null
+window.APEX_ADMIN_CONFIG.API_BASE_URL ⇒ phải là '' (relative)
 ```
 
 ---

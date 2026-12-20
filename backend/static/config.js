@@ -10,6 +10,22 @@ window.APEX_ADMIN_CONFIG = (function() {
         savedEndpoint = localStorage.getItem('apex_api_endpoint');
     } catch (_) {}
 
+    // 1.1. FIX 2026-12-21: endpoint cũ trỏ sang domain đã đổi (vd crm.hanghoaphaisinh.net)
+    // khiến mọi API /api/... gọi nhầm origin cũ → UI kẹt "Đang tải dữ liệu CRM...", 0 lead.
+    // Nếu endpoint không phải same-origin và KHÔNG phải môi trường dev localhost,
+    // tự động bỏ qua để dùng relative URL trên domain hiện tại.
+    if (savedEndpoint && savedEndpoint.trim() !== '') {
+        try {
+            var savedUrl = new URL(savedEndpoint.trim(), window.location.href);
+            var currentOrigin = window.location.origin;
+            var isLocalDev = (hostname === 'localhost' || hostname === '127.0.0.1');
+            if (savedUrl.origin !== currentOrigin && !isLocalDev) {
+                localStorage.removeItem('apex_api_endpoint');
+                savedEndpoint = null;
+            }
+        } catch (_) {}
+    }
+
     // 2. Xác định API Base URL mặc định
     var defaultApiUrl = '';
     var hostname = window.location.hostname;

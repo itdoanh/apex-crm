@@ -2,7 +2,32 @@
 
 Production: **Windows Server 2025 Datacenter** tại `103.124.95.232`.
 
-> 🏗️ **Kiến trúc 2 môi trường trên CÙNG một server** (thiết lập 2026-11-15):
+> 🚨 **Cấu hình thực tế trên server từ 2026-12-21 (đổi domain):** server đã triển khai hệ
+> thống CRM mới (`crm.hhps.com.vn`) chiếm `:80/:443` (Caddy) + `:8080` (Gateway/BFF),
+> `:8081` (IAM), `:8082` (Leads), `:8083` (Notify). Hệ thống landing CŨ (DB `apex_leads`)
+> chạy song song, **KHÔNG** chiếm lại port của dịch vụ mới:
+>
+> | | **Landing legacy (prod)** | **Landing legacy (test)** |
+> |---|---|---|
+> | Domain | `ads.hhps.com.vn` | `test.hhps.com.vn` (chưa có DNS A record) |
+> | Port | `8090` | `8091` |
+> | Code | `C:\apex` (branch `main`) | `C:\apex-test` (branch `test`) |
+> | Database | `apex_leads` | `apex_leads_test` |
+> | Task Scheduler | `Apex_Legacy_Backend` | `Apex_Legacy_Backend_Test` |
+>
+> Task cũ `Apex_Backend_Server` / `Apex_Backend_Server_Test` / `Apex_Caddy_Server` đã bị
+> **disable** từ 2026-12-17 — KHÔNG enable lại (sẽ trùng port với dịch vụ mới).
+> ⚠️ **2026-12-21:** mật khẩu admin legacy (`username=admin`, DB `apex_leads`) đã được reset
+> về **`Admin@2026`** (tạm thời, hash Argon2id chuẩn). Anh nên đổi lại qua giao diện
+> "Đổi Pass" ngay sau khi đăng nhập. Dùng `ads.hhps.com.vn` (KHÔNG phải `crm.hhps.com.vn`
+> — đó là CRM mới, đăng nhập bằng email @hhps.com.vn + Google OAuth).
+> Caddyfile server có block `ads.hhps.com.vn → 127.0.0.1:8090` và
+> `test.hhps.com.vn → 127.0.0.1:8091`; reload bằng `caddy reload` (KHÔNG restart task
+> `ApexCrm_Caddy`). File `.env` QUAN TRỌNG: `C:\apex\backend\.env` (ưu tiên hơn
+> `C:\apex\.env`) — phải đổi `PORT` ở cả 2 nơi khi cần. Dữ liệu `apex_leads`
+> (687 lead / 17.254 session) giữ nguyên; DB mới là `apexcrm_*` (riêng biệt).
+>
+> 🏗️ **Kiến trúc 2 môi trường trên CÙNG một server** (thiết lập 2026-11-15, reference):
 >
 > | | **PRODUCTION** | **TEST** |
 > |---|---|---|
