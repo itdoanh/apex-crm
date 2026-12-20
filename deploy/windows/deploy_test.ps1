@@ -123,5 +123,5 @@ if (-not $SkipHealth) {
 
 Write-Host "`n=================================================================" -ForegroundColor Cyan
 Write-Host "  DEPLOY TEST HOÀN TẤT" -ForegroundColor Green
-Write-Host "  https://test.hanghoaphaisinh.net/ads" -ForegroundColor White
+Write-Host "  https://test.hhps.com.vn/ads" -ForegroundColor White
 Write-Host "=================================================================" -ForegroundColor Cyan

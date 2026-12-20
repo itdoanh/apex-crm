@@ -23,7 +23,8 @@ Production: **Windows Server 2025 Datacenter** tại `103.124.95.232`.
 > — đó là CRM mới, đăng nhập bằng email @hhps.com.vn + Google OAuth).
 > Caddyfile server có block `ads.hhps.com.vn → 127.0.0.1:8090` và
 > `test.hhps.com.vn → 127.0.0.1:8091`; reload bằng `caddy reload` (KHÔNG restart task
-> `ApexCrm_Caddy`). File `.env` QUAN TRỌNG: `C:\apex\backend\.env` (ưu tiên hơn
+> `ApexCrm_Caddy`). Block `crm.hanghoaphaisinh.net` (đã NXDOMAIN) đã bị **xoá** khỏi
+> Caddyfile server 2026-12-21; các đoạn docs bên dưới giữ domain cũ chỉ để đọc lịch sử. File `.env` QUAN TRỌNG: `C:\apex\backend\.env` (ưu tiên hơn
 > `C:\apex\.env`) — phải đổi `PORT` ở cả 2 nơi khi cần. Dữ liệu `apex_leads`
 > (687 lead / 17.254 session) giữ nguyên; DB mới là `apexcrm_*` (riêng biệt).
 >

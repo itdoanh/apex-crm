@@ -9,7 +9,7 @@
       2. `git pull origin main` trên `C:\apex`
       3. Build binary production
       4. Restart Task `Apex_Backend_Server`
-      5. Verify `/health` + `crm.hanghoaphaisinh.net/health`
+      5. Verify `/health` + `ads.hhps.com.vn/health`
 
     ⚠️ Script này ĐỤNG production — chỉ chạy khi anh itdoanh đã xác nhận.
 
@@ -151,14 +151,14 @@ if (-not $SkipHealth) {
 
     # Verify public domain
     try {
-        $r = Invoke-WebRequest -Uri "https://crm.hanghoaphaisinh.net/health" -UseBasicParsing -TimeoutSec 15
-        Write-Host "  [OK] https://crm.hanghoaphaisinh.net/health = $($r.StatusCode)" -ForegroundColor Green
+        $r = Invoke-WebRequest -Uri "https://ads.hhps.com.vn/health" -UseBasicParsing -TimeoutSec 15
+        Write-Host "  [OK] https://ads.hhps.com.vn/health = $($r.StatusCode)" -ForegroundColor Green
     } catch {
-        Write-Host "  [!] https://crm.hanghoaphaisinh.net/health lỗi: $($_.Exception.Message)" -ForegroundColor Yellow
+        Write-Host "  [!] https://ads.hhps.com.vn/health lỗi: $($_.Exception.Message)" -ForegroundColor Yellow
     }
 }
 
 Write-Host "`n=================================================================" -ForegroundColor Cyan
 Write-Host "  DEPLOY PRODUCTION HOÀN TẤT" -ForegroundColor Green
-Write-Host "  https://crm.hanghoaphaisinh.net/ads" -ForegroundColor White
+Write-Host "  https://ads.hhps.com.vn/ads" -ForegroundColor White
 Write-Host "=================================================================" -ForegroundColor Cyan

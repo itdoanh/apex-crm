@@ -1,6 +1,6 @@
 /**
  * APEX FINTECH - CRM & ADMIN CONFIGURATION
- * Hỗ trợ chạy Admin độc lập trên domain riêng (ví dụ: crm.hanghoaphaisinh.net/ads)
+ * Hỗ trợ chạy Admin độc lập trên domain riêng (ví dụ: ads.hhps.com.vn/ads)
  * hoặc bất kỳ môi trường web hosting / CDN / Cloudflare Pages / Vercel nào.
  */
 window.APEX_ADMIN_CONFIG = (function() {
@@ -35,9 +35,9 @@ window.APEX_ADMIN_CONFIG = (function() {
     } else if (hostname === 'localhost' || hostname === '127.0.0.1') {
         // Môi trường Dev Local: nếu truy cập trực tiếp port 8080 thì dùng relative, port khác (LiveServer) trỏ :8080
         defaultApiUrl = window.location.port === '8080' ? '' : 'http://localhost:8080';
-    } else if (hostname === 'crm.hanghoaphaisinh.net' || hostname.indexOf('hanghoaphaisinh.net') !== -1) {
-        // Môi trường Production: mặc định gọi relative cùng origin (https://crm.hanghoaphaisinh.net/api/...)
-        // Tránh lỗi khi chưa cấu hình riêng subdomain api.hanghoaphaisinh.net
+    } else if (hostname === 'ads.hhps.com.vn' || hostname.indexOf('hhps.com.vn') !== -1) {
+        // Môi trường Production: mặc định gọi relative cùng origin (https://ads.hhps.com.vn/api/...)
+        // Tránh lỗi khi chưa cấu hình riêng subdomain api.hhps.com.vn
         defaultApiUrl = '';
     } else {
         // Domain khác hoặc hosting bất kỳ: dùng relative URL
@@ -53,8 +53,8 @@ window.APEX_ADMIN_CONFIG = (function() {
 
         // Cấu hình NS chuẩn của hệ thống
         SYSTEM_NAMESERVERS: [
-            'ns1.hanghoaphaisinh.net',
-            'ns2.hanghoaphaisinh.net'
+            'ns1.hhps.com.vn',
+            'ns2.hhps.com.vn'
         ],
 
         // Server IP mục tiêu

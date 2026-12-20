@@ -15,11 +15,11 @@
     }
 
     # Email nhận thông báo chứng chỉ (thay bằng email của bạn)
-    email admin@hanghoaphaisinh.net
+    email admin@hhps.com.vn
 }
 
 # 1. Tên miền Admin CRM chính
-crm.hanghoaphaisinh.net {
+ads.hhps.com.vn {
     reverse_proxy 127.0.0.1:8080 {
         header_up Host {host}
         header_up X-Real-IP {remote_host}
@@ -39,7 +39,7 @@ crm.hanghoaphaisinh.net {
 }
 
 # 2. Toàn bộ tên miền Landing Page khác trỏ về IP/NS (On-Demand TLS tự động)
-# Bất kỳ domain nào (dautuhanghoa.vn, sub.hanghoaphaisinh.net, domain-khach.com,...)
+# Bất kỳ domain nào (dautuhanghoa.vn, sub.hhps.com.vn, domain-khach.com,...)
 # trỏ về IP/NS sẽ được cấp SSL HTTPS ngay trong lần truy cập đầu tiên!
 :443 {
     tls {

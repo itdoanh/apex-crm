@@ -6,7 +6,7 @@
 
     BỐI CẢNH (sự cố 2026-12-02):
       - Caddy (web server) chết lúc 05:01 ngày 02/12/2026 ⇒ toàn bộ website
-        (crm.hanghoaphaisinh.net, landing pages, test env) trả ERR_CONNECTION_TIMED_OUT.
+        (ads.hhps.com.vn, landing pages, test env) trả ERR_CONNECTION_TIMED_OUT.
       - Task `Apex_Caddy_Server` CÓ `RestartCount=5` / `RestartInterval=PT1M`, nên Task
         Scheduler chỉ thử khởi động lại 5 lần trong 5 phút. Nếu Caddy tiếp tục lỗi
         (ví dụ port 80/443 chưa được giải phóng → "address already in use") thì
@@ -312,8 +312,8 @@ Write-WatchdogLog -Level "INFO" -Message "===== Watchdog bat dau ====="
         -TaskName $CaddyTask `
         -Port $CaddyPort `
         -HealthUrl "http://127.0.0.1/health" `
-        -HealthHost "crm.hanghoaphaisinh.net" `
-        -E2eHostname "crm.hanghoaphaisinh.net" `
+        -HealthHost "ads.hhps.com.vn" `
+        -E2eHostname "ads.hhps.com.vn" `
         -ExpectedProcess @("caddy") `
         -RestartOnPortDownOnly $true
 

@@ -240,7 +240,7 @@ func (h *GoogleSheetHandler) HandleTestAppend(w http.ResponseWriter, r *http.Req
 		Phone:     "0984386538",
 		TrangThai: "moi",
 		GhiChu:    fmt.Sprintf("Dòng kiểm tra kết nối từ Admin Apex CRM - Test %s", testCode),
-		URL:       fmt.Sprintf("https://hanghoaphaisinh.net/?utm_source=google&utm_campaign=test_%s", testCode),
+		URL:       fmt.Sprintf("https://hhps.com.vn/?utm_source=google&utm_campaign=test_%s", testCode),
 	}
 
 	mockTracking := map[string]interface{}{
@@ -274,8 +274,8 @@ func (h *GoogleSheetHandler) HandleTestAppend(w http.ResponseWriter, r *http.Req
 		"utm_term":         "dau tu hang hoa",
 		"session_id":       "test_sess_" + testCode,
 		"visitor_id":       "test_visitor_" + testCode,
-		"url":              fmt.Sprintf("https://hanghoaphaisinh.net/?utm_source=google&utm_campaign=test_%s", testCode),
-		"entry_url":        fmt.Sprintf("https://hanghoaphaisinh.net/?utm_source=google&utm_campaign=test_%s", testCode),
+		"url":              fmt.Sprintf("https://hhps.com.vn/?utm_source=google&utm_campaign=test_%s", testCode),
+		"entry_url":        fmt.Sprintf("https://hhps.com.vn/?utm_source=google&utm_campaign=test_%s", testCode),
 		"referrer":         "https://www.google.com/",
 
 		// ─── Địa lý & nhà mạng (2026-11-15) ───

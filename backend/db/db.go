@@ -408,8 +408,8 @@ func (s *Store) initSchema(ctx context.Context) error {
 	CREATE TABLE IF NOT EXISTS domains (
 		id SERIAL PRIMARY KEY,
 		domain VARCHAR(255) UNIQUE NOT NULL,
-		ns1 VARCHAR(255) NOT NULL DEFAULT 'ns1.hanghoaphaisinh.net',
-		ns2 VARCHAR(255) NOT NULL DEFAULT 'ns2.hanghoaphaisinh.net',
+		ns1 VARCHAR(255) NOT NULL DEFAULT 'ns1.hhps.com.vn',
+		ns2 VARCHAR(255) NOT NULL DEFAULT 'ns2.hhps.com.vn',
 		target_ip VARCHAR(100) NOT NULL DEFAULT '103.124.95.232',
 		dns_status VARCHAR(50) NOT NULL DEFAULT 'pending',
 		ssl_status VARCHAR(50) NOT NULL DEFAULT 'active',

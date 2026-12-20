@@ -12,7 +12,7 @@
       | Backend port    | 8080                    | 8081
       | Database        | apex_leads              | apex_leads_test
       | Task Scheduler  | Apex_Backend_Server     | Apex_Backend_Server_Test
-      | Admin domain    | crm.hanghoaphaisinh.net | test.hanghoaphaisinh.net
+      | Admin domain    | ads.hhps.com.vn | test.hhps.com.vn
       | Đồng bộ ngoài   | Meta CAPI + Sheets       | TẮT (cô lập)
 
     Script này (idempotent — chạy lại được):
@@ -42,7 +42,7 @@ param(
     [string]$TestBranch = "test",
     [string]$TestDB = "apex_leads_test",
     [int]$TestPort = 8081,
-    [string]$TestDomain = "test.hanghoaphaisinh.net",
+    [string]$TestDomain = "test.hhps.com.vn",
     [string]$RepoUrl = "https://github.com/itdoanh/apex-crm.git",
     [switch]$SkipBuild,
     [switch]$SkipStart
@@ -149,7 +149,7 @@ ALLOW_ORIGINS=*
 ADMIN_KEY=apex080
 CHALLENGE_SECRET=apex_fintech_test_secret_2026_do_not_use_in_prod
 APEX_ADMIN_HOSTS=$TestDomain,localhost,127.0.0.1
-APEX_ON_DEMAND_DOMAINS=$TestDomain,ns1.hanghoaphaisinh.net,ns2.hanghoaphaisinh.net
+APEX_ON_DEMAND_DOMAINS=$TestDomain,ns1.hhps.com.vn,ns2.hhps.com.vn
 APEX_DISABLE_EXTERNAL_SYNC=true
 GOOGLE_SERVICE_ACCOUNT_FILE=service-account.json
 GOOGLE_BOT_EMAIL=sheet-bot@rinva-drive-tool.iam.gserviceaccount.com

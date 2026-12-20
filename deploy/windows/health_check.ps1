@@ -68,8 +68,8 @@ try {
     Write-Output ("  [LOCAL ] FAIL -> {0}" -f $_.Exception.Message)
 }
 try {
-    $pub = Invoke-WebRequest -Uri "https://crm.hanghoaphaisinh.net/health" -UseBasicParsing -TimeoutSec 12
-    Write-Output ("  [PUBLIC] https://crm.hanghoaphaisinh.net/health -> HTTP {0} {1}" -f $pub.StatusCode, $pub.Content)
+    $pub = Invoke-WebRequest -Uri "https://ads.hhps.com.vn/health" -UseBasicParsing -TimeoutSec 12
+    Write-Output ("  [PUBLIC] https://ads.hhps.com.vn/health -> HTTP {0} {1}" -f $pub.StatusCode, $pub.Content)
 } catch {
     Write-Output ("  [PUBLIC] FAIL -> {0}" -f $_.Exception.Message)
 }

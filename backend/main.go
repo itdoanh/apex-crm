@@ -174,14 +174,14 @@ func main() {
 		log.Printf("[WARN] Không thể đồng bộ settings landing gốc ↔ domain: %v", err)
 	}
 
-	// Tự động seed tên miền mặc định (hanghoaphaisinh.net, dautuhanghoa.vn)
+	// Tự động seed tên miền mặc định (hhps.com.vn, dautuhanghoa.vn)
 	if err := store.SeedDefaultDomains(context.Background()); err != nil {
 		log.Printf("[WARN] Không thể seed tên miền mặc định: %v", err)
 	}
 
 	// Tự động seed domain + route RIÊNG cho môi trường đang chạy.
 	//
-	// ⚠️ Môi trường `test` dùng domain `test.hanghoaphaisinh.net` ⇒ Caddy
+	// ⚠️ Môi trường `test` dùng domain `test.hhps.com.vn` ⇒ Caddy
 	//    (on-demand TLS) cấp được SSL cho domain test mà KHÔNG cần đăng ký
 	//    thủ công trong CRM. Route `/` trỏ tới landing mặc định.
 	if err := store.SeedEnvironmentDomain(context.Background(), cfg.Environment); err != nil {
@@ -438,7 +438,7 @@ func main() {
 	// Khai báo trước router đa tên miền để adminHandler có thể ủy quyền khi custom domain gọi route con
 	var landingEdgeRouter func(w http.ResponseWriter, r *http.Request)
 
-	// Giao diện Admin Dashboard (hỗ trợ cả /admin và /ads - crm.hanghoaphaisinh.net/ads)
+	// Giao diện Admin Dashboard (hỗ trợ cả /admin và /ads - ads.hhps.com.vn/ads)
 	adminHandler := func(w http.ResponseWriter, r *http.Request) {
 		reqPath := r.URL.Path
 
@@ -448,7 +448,7 @@ func main() {
 		// -> Nhường quyền xử lý cho multi-domain edge router, KHÔNG ĐƯỢC chặn để hiện Admin!
 		//
 		// ⚠️ Danh sách host quản trị lấy từ `cfg.AdminHosts` — khác nhau theo môi
-		//    trường (production: crm.hanghoaphaisinh.net · test: test.hanghoaphaisinh.net).
+		//    trường (production: ads.hhps.com.vn · test: test.hhps.com.vn).
 		normHost := cache.NormalizeHost(r.Host)
 		isCustomDomain := !cfg.IsAdminHost(normHost)
 		if isCustomDomain {
@@ -473,7 +473,7 @@ func main() {
 			//
 			// CÁCH SỬA: trên custom domain, các đường dẫn quản trị (/admin, /ads,
 			// /studio.html) KHÔNG BAO GIỜ được phục vụ ⇒ trả 404. Người quản trị
-			// vẫn vào CRM bình thường qua crm.hanghoaphaisinh.net/ads.
+			// vẫn vào CRM bình thường qua ads.hhps.com.vn/ads.
 			if reqPath == "/admin" || reqPath == "/admin/" || strings.HasPrefix(reqPath, "/admin/") ||
 				reqPath == "/ads" || reqPath == "/ads/" || strings.HasPrefix(reqPath, "/ads/") ||
 				reqPath == "/studio.html" {
@@ -842,8 +842,8 @@ func main() {
 
 		// 3. Nếu là root '/' và không thuộc domain route nào -> redirect về /admin
 		//
-		// ⚠️ CHỈ áp dụng cho domain QUẢN TRỊ (crm.hanghoaphaisinh.net ở production,
-		// test.hanghoaphaisinh.net ở test, localhost ở local).
+		// ⚠️ CHỈ áp dụng cho domain QUẢN TRỊ (ads.hhps.com.vn ở production,
+		// test.hhps.com.vn ở test, localhost ở local).
 		// Trên CUSTOM DOMAIN, redirect tới /admin sẽ LỘ giao diện CRM Admin ra
 		// domain public (đã xác nhận trên production 2026-11-13:
 		// ads.giaodichhanghoatuonglai.com/ → 302 /admin).

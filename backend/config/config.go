@@ -32,10 +32,11 @@ type Config struct {
 	//
 	//	  Env       | Code trên server | Port | Database          | Domain
 	//	-----------|------------------|------|-------------------|---------------------------
-	//	local      | C:\code\...      | 8080 | apex_leads (docker) | localhost
-	//	test       | C:\apex-test     | 8081 | apex_leads_test    | test.hanghoaphaisinh.net
-	//	production | C:\apex          | 8080 | apex_leads         | crm.hanghoaphaisinh.net
+	//	local      | C:\code\...      | 8080/8090 | apex_leads (docker) | localhost
+	//	test       | C:\apex-test     | 8091 | apex_leads_test    | test.hhps.com.vn
+	//	production | C:\apex          | 8090 | apex_leads         | ads.hhps.com.vn
 	//
+	// (Trước 2026-12: test.hanghoaphaisinh.net / crm.hanghoaphaisinh.net — đã đổi domain.)
 	// `Environment` quyết định:
 	//   - host nào được phục vụ giao diện CRM Admin (AdminHosts)
 	//   - domain nào được coi là "hệ thống" trong check-domain (OnDemandAllowList)
@@ -133,12 +134,12 @@ var adminHostsByEnv = map[string][]string{
 		"127.0.0.1",
 	},
 	EnvTest: {
-		"test.hanghoaphaisinh.net",
+		"test.hhps.com.vn",
 		"localhost",
 		"127.0.0.1",
 	},
 	EnvProduction: {
-		"crm.hanghoaphaisinh.net",
+		"ads.hhps.com.vn",
 		"localhost",
 		"127.0.0.1",
 		"103.124.95.232",
@@ -152,36 +153,31 @@ var adminHostsByEnv = map[string][]string{
 //    đúng domain của môi trường đó. Danh sách này định nghĩa "đúng domain".
 //
 // ⇒ Môi trường `test` KHÔNG dùng suffix matching ⇒ backend test chỉ trả 200 cho
-//    đúng `test.hanghoaphaisinh.net` + `ns1/ns2` ⇒ không cấp nhầm chứng chỉ cho
-//    domain của production.
+//    đúng `test.hhps.com.vn` ⇒ không cấp nhầm chứng chỉ cho domain của production.
 //
-// ⚠️ NGOẠI LỆ: production GIỮ suffix matching `*.hanghoaphaisinh.net` (tương thích
-//    ngược với code cũ trước 2026-11-15) — xem `IsOnDemandAllowed`.
+// ⚠️ NGOẠI LỆ: production GIỮ suffix matching `*.hhps.com.vn` (tương thích
+//    ngược với code cũ) — xem `IsOnDemandAllowed`.
 //
-//    Hệ quả: `test.hanghoaphaisinh.net` cũng được production cho phép ⇒ Caddy
+//    Hệ quả: `test.hhps.com.vn` cũng được production cho phép ⇒ Caddy
 //    (dùng global `on_demand_tls` hỏi backend production) cấp được SSL cho domain
 //    test. Đây là CHỦ Ý — nếu không, test domain không truy cập được qua HTTPS.
 //
 //    Việc tách môi trường KHÔNG bị ảnh hưởng vì Caddy định tuyến theo HOST:
-//    site block `test.hanghoaphaisinh.net` → 127.0.0.1:8081 (backend test),
-//    site block `crm.hanghoaphaisinh.net` → 127.0.0.1:8080 (backend production).
+//    site block `test.hhps.com.vn` → 127.0.0.1:8091 (backend test),
+//    site block `ads.hhps.com.vn` → 127.0.0.1:8090 (backend production).
 var onDemandAllowListByEnv = map[string][]string{
 	EnvLocal: {
 		"localhost",
 		"127.0.0.1",
 	},
 	EnvTest: {
-		"test.hanghoaphaisinh.net",
-		"ns1.hanghoaphaisinh.net",
-		"ns2.hanghoaphaisinh.net",
+		"test.hhps.com.vn",
 	},
 	EnvProduction: {
-		"crm.hanghoaphaisinh.net",
-		"hanghoaphaisinh.net",
-		"ns1.hanghoaphaisinh.net",
-		"ns2.hanghoaphaisinh.net",
+		"ads.hhps.com.vn",
+		"hhps.com.vn",
 		// Domain của môi trường test — Caddy dùng chung global on_demand_tls.
-		"test.hanghoaphaisinh.net",
+		"test.hhps.com.vn",
 	},
 }
 
@@ -246,8 +242,8 @@ func (c *Config) IsAdminHost(host string) bool {
 // domain của mình ⇒ không cấp nhầm chứng chỉ cho domain của môi trường khác.
 //
 // ⚠️ Production giữ **tương thích ngược**: vẫn cho phép mọi subdomain
-// `*.hanghoaphaisinh.net` (hành vi của code cũ trước 2026-11-15). Nếu bỏ,
-// các landing domain dạng `lophoc.hanghoaphaisinh.net` chưa kịp khai báo trong
+// `*.hhps.com.vn` (hành vi tương tự code cũ). Nếu bỏ,
+// các landing domain dạng `lophoc.hhps.com.vn` chưa kịp khai báo trong
 // CRM sẽ mất SSL. Môi trường `test` KHÔNG dùng suffix matching ⇒ không cấp
 // nhầm chứng chỉ cho domain của production.
 func (c *Config) IsOnDemandAllowed(domain string) bool {
@@ -260,8 +256,9 @@ func (c *Config) IsOnDemandAllowed(domain string) bool {
 			return true
 		}
 	}
-	// Tương thích ngược — chỉ áp dụng cho production.
-	if c.Environment == EnvProduction && strings.HasSuffix(norm, ".hanghoaphaisinh.net") {
+	// Tương thích ngược — chỉ áp dụng cho production: mọi subdomain của
+	// `hhps.com.vn` (domain mới từ 2026-12) được phép cấp SSL on-demand.
+	if c.Environment == EnvProduction && strings.HasSuffix(norm, ".hhps.com.vn") {
 		return true
 	}
 	return false

@@ -277,8 +277,8 @@ window.ensureLandingsLoaded = ensureLandingsLoaded;
                                     </div>
                                     <div class="text-[11px] text-slate-400 flex flex-wrap items-center gap-x-3 gap-y-1 mt-0.5">
                                         <span>Target IP: <code class="text-amber-400 font-mono">${escapeHTML(d.target_ip || '103.124.95.232')}</code></span>
-                                        <span>NS1: <code class="text-indigo-300 font-mono">${escapeHTML(d.ns1 || 'ns1.hanghoaphaisinh.net')}</code></span>
-                                        <span>NS2: <code class="text-indigo-300 font-mono">${escapeHTML(d.ns2 || 'ns2.hanghoaphaisinh.net')}</code></span>
+                                        <span>NS1: <code class="text-indigo-300 font-mono">${escapeHTML(d.ns1 || 'ns1.hhps.com.vn')}</code></span>
+                                        <span>NS2: <code class="text-indigo-300 font-mono">${escapeHTML(d.ns2 || 'ns2.hhps.com.vn')}</code></span>
                                         ${d.notes ? `<span class="text-slate-500 italic"><i class="fa-regular fa-note-sticky mr-1"></i>${escapeHTML(d.notes)}</span>` : ''}
                                     </div>
                                 </div>
@@ -442,7 +442,7 @@ window.ensureLandingsLoaded = ensureLandingsLoaded;
             // Nameserver details
             const expNS = document.getElementById('dnsExpectedNS');
             const fndNS = document.getElementById('dnsFoundNS');
-            expNS.innerHTML = (data.expected_ns || ['ns1.hanghoaphaisinh.net', 'ns2.hanghoaphaisinh.net']).map(ns => `<div>${escapeHTML(ns)}</div>`).join('');
+            expNS.innerHTML = (data.expected_ns || ['ns1.hhps.com.vn', 'ns2.hhps.com.vn']).map(ns => `<div>${escapeHTML(ns)}</div>`).join('');
             if (data.found_ns && data.found_ns.length > 0) {
                 fndNS.innerHTML = data.found_ns.map(ns => `<div class="${data.is_ns_matched ? 'text-emerald-400 font-bold' : 'text-slate-300'}">${escapeHTML(ns)}</div>`).join('');
             } else {
@@ -560,8 +560,8 @@ window.ensureLandingsLoaded = ensureLandingsLoaded;
         // 17.7. Thao tác Thêm Tên Miền Mới
         function openAddDomainModal() {
             document.getElementById('addDomainInput').value = '';
-            document.getElementById('addDomainNs1').value = 'ns1.hanghoaphaisinh.net';
-            document.getElementById('addDomainNs2').value = 'ns2.hanghoaphaisinh.net';
+            document.getElementById('addDomainNs1').value = 'ns1.hhps.com.vn';
+            document.getElementById('addDomainNs2').value = 'ns2.hhps.com.vn';
             document.getElementById('addDomainTargetIp').value = '103.124.95.232';
             document.getElementById('addDomainNotes').value = '';
             populateDomainDropdowns();

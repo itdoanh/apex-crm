@@ -390,7 +390,7 @@
             // BẮT BUỘC phải trỏ tới `/p/<page_id>/` (route phục vụ landing của
             // `ServePublicLanding`) chứ KHÔNG phải `/`:
             //   - `/` ⇒ tài nguyên tương đối (`assets/css/style.css`) gọi tới CRM host
-            //     (`https://crm.hanghoaphaisinh.net/assets/...`) ⇒ 404 vì assets của
+            //     (`https://ads.hhps.com.vn/assets/...`) ⇒ 404 vì assets của
             //     landing nằm trong bảng `landing_files` theo page_id.
             //   - `/p/<page_id>/` ⇒ gọi đúng `ServePublicLanding` ⇒ đọc `landing_files`
             //     theo page_id ⇒ tải được CSS/JS/ảnh/video của đúng landing.

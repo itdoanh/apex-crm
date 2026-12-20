@@ -24,7 +24,7 @@ var environmentDomain = map[string]struct {
 	Notes            string
 }{
 	"test": {
-		Domain:           "test.hanghoaphaisinh.net",
+		Domain:           "test.hhps.com.vn",
 		DefaultLandingID: "mxv_080_online",
 		Notes:            "Môi trường TEST — dùng để up code và kiểm thử trước khi deploy production",
 	},
@@ -53,7 +53,7 @@ func (s *Store) SeedEnvironmentDomain(ctx context.Context, environment string) e
 		// Không tìm thấy ⇒ tạo mới.
 		err = s.pool.QueryRow(ctx, `
 			INSERT INTO domains (domain, ns1, ns2, target_ip, dns_status, ssl_status, default_landing_id, notes)
-			VALUES ($1, 'ns1.hanghoaphaisinh.net', 'ns2.hanghoaphaisinh.net', '103.124.95.232', 'active', 'active', $2, $3)
+			VALUES ($1, 'ns1.hhps.com.vn', 'ns2.hhps.com.vn', '103.124.95.232', 'active', 'active', $2, $3)
 			ON CONFLICT (domain) DO UPDATE SET updated_at = NOW()
 			RETURNING id;
 		`, spec.Domain, spec.DefaultLandingID, spec.Notes).Scan(&domainID)
@@ -87,7 +87,7 @@ func (s *Store) SeedDefaultDomains(ctx context.Context) error {
 		return nil
 	}
 
-	// 1. Thêm domain chính hanghoaphaisinh.net
+	// 1. Thêm domain chính hhps.com.vn (domain mới từ 2026-12)
 	queryDomain := `
 		INSERT INTO domains (domain, ns1, ns2, target_ip, dns_status, ssl_status, default_landing_id, notes)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
@@ -95,9 +95,9 @@ func (s *Store) SeedDefaultDomains(ctx context.Context) error {
 	`
 	var domainID int
 	err = s.pool.QueryRow(ctx, queryDomain,
-		"hanghoaphaisinh.net",
-		"ns1.hanghoaphaisinh.net",
-		"ns2.hanghoaphaisinh.net",
+		"hhps.com.vn",
+		"ns1.hhps.com.vn",
+		"ns2.hhps.com.vn",
 		"103.124.95.232",
 		"active",
 		"active",
@@ -124,8 +124,8 @@ func (s *Store) SeedDefaultDomains(ctx context.Context) error {
 	var d2ID int
 	_ = s.pool.QueryRow(ctx, queryDomain,
 		"dautuhanghoa.vn",
-		"ns1.hanghoaphaisinh.net",
-		"ns2.hanghoaphaisinh.net",
+		"ns1.hhps.com.vn",
+		"ns2.hhps.com.vn",
 		"103.124.95.232",
 		"pending",
 		"active",
@@ -274,10 +274,10 @@ func (s *Store) SaveDomain(d *models.Domain) (*models.Domain, error) {
 
 	d.Domain = strings.ToLower(strings.TrimSpace(d.Domain))
 	if d.NS1 == "" {
-		d.NS1 = "ns1.hanghoaphaisinh.net"
+		d.NS1 = "ns1.hhps.com.vn"
 	}
 	if d.NS2 == "" {
-		d.NS2 = "ns2.hanghoaphaisinh.net"
+		d.NS2 = "ns2.hhps.com.vn"
 	}
 	if d.TargetIP == "" {
 		d.TargetIP = "103.124.95.232"

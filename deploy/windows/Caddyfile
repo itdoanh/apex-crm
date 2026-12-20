@@ -15,7 +15,7 @@
     }
 
     # Email quản trị nhận cảnh báo chứng chỉ SSL
-    email admin@hanghoaphaisinh.net
+    email admin@hhps.com.vn
 
     # Giới hạn dung lượng log toàn cục để bảo vệ phân vùng đĩa 30GB
     log {
@@ -30,9 +30,9 @@
 }
 
 # ------------------------------------------------------------------------------
-# 1. TÊN MIỀN QUẢN TRỊ ADMIN CRM (crm.hanghoaphaisinh.net)
+# 1. TÊN MIỀN QUẢN TRỊ ADMIN CRM (ads.hhps.com.vn)
 # ------------------------------------------------------------------------------
-crm.hanghoaphaisinh.net {
+ads.hhps.com.vn {
     log {
         output file C:/caddy/logs/access_crm.log {
             roll_size 10mb
@@ -61,18 +61,18 @@ crm.hanghoaphaisinh.net {
 }
 
 # ------------------------------------------------------------------------------
-# 2. MÔI TRƯỜNG TEST — test.hanghoaphaisinh.net → backend test (port 8081)
+# 2. MÔI TRƯỜNG TEST — test.hhps.com.vn → backend test (port 8081)
 # ------------------------------------------------------------------------------
 # ⚠️ Site block riêng cho host test. Block này dùng chung global `on_demand_tls`
 #    (ask 127.0.0.1:8080) — Caddy 2.8.4 KHÔNG hỗ trợ `on_demand { ask ... }`
 #    lồng trong site block.
-#    ⇒ Backend production trả 200 cho `test.hanghoaphaisinh.net` (đã có trong
+#    ⇒ Backend production trả 200 cho `test.hhps.com.vn` (đã có trong
 #      allow-list on-demand của production) ⇒ Caddy cấp SSL cho domain test.
 #
 # ⚠️ Định tuyến của domain test trong CRM quyết định landing nào được serve.
 #    Nếu domain test không có trong DB production ⇒ trả 404 (an toàn).
 # ------------------------------------------------------------------------------
-test.hanghoaphaisinh.net {
+test.hhps.com.vn {
     tls {
         on_demand
     }
@@ -103,7 +103,7 @@ test.hanghoaphaisinh.net {
 
 # ------------------------------------------------------------------------------
 # 3. TOÀN BỘ TÊN MIỀN LANDING PAGE KHÁC (Tự động kích hoạt On-Demand TLS)
-# Áp dụng cho: dautuhanghoa.vn, *.hanghoaphaisinh.net, domain-khach.com,...
+# Áp dụng cho: dautuhanghoa.vn, *.hhps.com.vn, domain-khach.com,...
 # Bất kỳ domain nào trỏ A Record hoặc NameServer về server sẽ có HTTPS tức thì!
 # ⚠️ Site block cụ thể (mục 2) được ưu tiên hơn block catch-all này.
 # ------------------------------------------------------------------------------

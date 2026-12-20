@@ -46,7 +46,7 @@ if ($Env -eq "test") {
     $Port = 8081
     $DbName = "apex_leads_test"
     $ApexEnv = "test"
-    $Domain = "test.hanghoaphaisinh.net"
+    $Domain = "test.hhps.com.vn"
 } else {
     $Port = 8080
     $DbName = "apex_leads"

@@ -549,8 +549,8 @@ func (h *LandingHandler) HandleDeployLanding(w http.ResponseWriter, r *http.Requ
 		if err != nil || dom == nil {
 			newDom := &models.Domain{
 				Domain:           targetDomain,
-				NS1:              "ns1.hanghoaphaisinh.net",
-				NS2:              "ns2.hanghoaphaisinh.net",
+				NS1:              "ns1.hhps.com.vn",
+				NS2:              "ns2.hhps.com.vn",
 				TargetIP:         "103.124.95.232",
 				DefaultLandingID: payload.PageID,
 				DNSStatus:        "pending",
